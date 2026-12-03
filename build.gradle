@@ -18,7 +18,7 @@ try {
         commandLine 'git', 'describe', '--tags', '--dirty', '--always'
     }.standardOutput.asText.get().trim()
 } catch (Exception ignored) {
-    // Git may not be available.
+    logger.warn "WARN Failed to get appVersion from git: ${ignored.message}"
 }
 
 version = appVersion

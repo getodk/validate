@@ -17,6 +17,9 @@ else
   log "Building docker image..."
   docker build --tag "$imageTag" --file - . <<EOF
 FROM eclipse-temurin:17-jdk
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV GRADLE_USER_HOME=/app/.gradle-docker-cache
 ENTRYPOINT ["/app/gradlew"]
