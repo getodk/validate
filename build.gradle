@@ -7,8 +7,6 @@ buildscript {
     }
 }
 
-import proguard.gradle.ProGuardTask
-
 plugins {
     id 'application'
     id 'checkstyle'
@@ -170,9 +168,7 @@ tasks.named('test') {
     }
 }
 
-import proguard.gradle.ProGuardTask
-
-tasks.register('proguard', ProGuardTask) {
+tasks.register('proguard', proguard.gradle.ProGuardTask) {
     dependsOn 'jar'
 
     doFirst {
