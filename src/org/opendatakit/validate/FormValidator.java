@@ -127,6 +127,10 @@ public class FormValidator implements ActionListener {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
             if (args.length == 0) {
                 new FormValidator().show();
+            } else if (args.length == 1 && args[0].equals("-")) {
+                FormValidator validator = new FormValidator();
+                validator.validate(System.in);
+                System.exit(validator.inError ? 1 : 0);
             } else {
                 List<String> paths = new ArrayList<>();
                 boolean failFast = false;
