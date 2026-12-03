@@ -32,11 +32,16 @@ assert_result() {
     exit 1
   fi
 
+  xStdout="./test-jar/$scenario/expected.stdout"
+  xStderr="./test-jar/$scenario/expected.stderr"
+  [[ -f "$xStdout" ]] || (log "!!! expectation file not found: $xStdout" && exit 1)
+  [[ -f "$xStderr" ]] || (log "!!! expectation file not found: $xStderr" && exit 1)
+
   log "[$testType:$scenario] Checking stdout..."
-  diff "$t/stdout" <(printf %b "$stdoutHeader" && cat "./test-jar/$scenario/expected.stdout")
+  diff "$t/stdout" <(printf %b "$stdoutHeader" && cat "$xStdout")
   log "[$testType:$scenario] Checking stderr..."
   diff <(sed -E "/\tat [a-zA-Z0-9\.\/]+\([a-zA-Z0-9]+\.java:[0-9]+\)/d" "$t/stderr") \
-       <(cat "./test-jar/$scenario/expected.stderr" && printf %b "$stderrFooter")
+       <(cat "$xStderr" && printf %b "$stderrFooter")
 
   log "[$testType:$scenario] Everything looks OK."
 }

@@ -1,0 +1,8 @@
+
+
+>> XForm is invalid.
+org.javarosa.xform.parse.XFormParseException: parent of element is not a group
+    Problem found at nodeset: /root/item/label
+    With element <label>
+
+	at org.javarosa.xform.parse.XFormParser$1$11.handle(XFormParser.java:302)

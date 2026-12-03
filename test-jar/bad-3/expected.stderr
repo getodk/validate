@@ -1,0 +1,6 @@
+[Fatal Error] configuration_1_3.dtd:1:2: The markup declarations contained or pointed to by the document type declaration must be well-formed.
+
+
+
+>> XML is invalid.
+org.xml.sax.SAXParseExceptionpublicId: -//Puppy Crawl//DTD Check Configuration 1.3//EN; systemId: http://www.puppycrawl.com/dtds/configuration_1_3.dtd; lineNumber: 1; columnNumber: 2; The markup declarations contained or pointed to by the document type declaration must be well-formed.
