@@ -82,43 +82,31 @@ buildConfig {
     buildConfigField('String', 'VERSION', "\"${appVersion}\"")
 }
 
-// Include only the Bouncy Castle classes required by JavaRosa.
-// Validate does not need the full cryptography library.
-def bouncyCastleClasses = '''
-    ASN1Encodable ASN1Object X9ECParameters X9ObjectIdentifiers
-    CipherParameters DefaultServiceProperties CryptoServiceProperties
-    CryptoServicePurpose CryptoServicesConstraints CryptoServicesPermission
-    CryptoServicesRegistrar CryptoServicesRegistrar$1
-    CryptoServicesRegistrar$Property
-    CryptoServicesRegistrar$ThreadLocalSecureRandomProvider
-    Digest EncodableDigest EncodableService LongDigest SHA512Digest ExtendedDigest
-    Utils Utils$DefaultPropertiesWithPRF
-    AsymmetricKeyParameter DHParameters DHValidationParameters
-    DSAParameters DSAValidationParameters Ed25519PublicKeyParameters
-    ParametersWithRandom SecureRandomProvider Signer Ed25519Signer Ed25519Signer$Buffer
-    X25519Field Codec Ed25519 Ed25519$F Ed25519$PointAccum
-    Ed25519$PointAffine Ed25519$PointExtended Ed25519$PointPrecomp
-    Ed25519$PointPrecompZ Ed25519$PointTemp Ed25519$PublicPoint
-    Scalar25519 ScalarUtil Wnaf Mod Nat Nat256 Arrays Encodable
-    DecoderException Encoder EncoderException Hex HexEncoder
-    Integers Memoable Pack Properties Properties$*
-'''.tokenize()
-
-tasks.register('newjar', Jar) {
-		dependsOn 'proguard'
-
-		def proguardArchive = layout.buildDirectory.file("libs/${jarBaseName}-${appVersion}-shrunk.zip")
-
+tasks.named('jar') {
     archiveBaseName = jarBaseName
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-
-		archiveClassifier.set('runnable')
 
     manifest {
         attributes 'Main-Class': application.mainClass.get()
     }
 
-		from(zipTree(proguardArchive))
+    from {
+        configurations.runtimeClasspath.collect { file ->
+            if (file.isDirectory()) {
+                return file
+            }
+
+            def contents = zipTree(file)
+
+            return contents
+        }
+    }
+
+    // Dependency signatures become invalid when their JARs are combined
+    // into a fat JAR, so exclude the original signature files.
+    exclude 'META-INF/*.RSA',
+        'META-INF/*.SF',
+        'META-INF/*.DSA'
 }
 
 // Useful for testing and inspecting the contents of the fat JAR.
@@ -185,17 +173,19 @@ tasks.named('test') {
 import proguard.gradle.ProGuardTask
 
 tasks.register('proguard', ProGuardTask) {
-    dependsOn 'classes'
+    dependsOn 'jar'
 
     configuration 'proguard.conf'
 
-    injars sourceSets.main.output
-    outjars layout.buildDirectory.file("libs/${jarBaseName}-${appVersion}-shrunk.zip").get().asFile
+    injars  layout.buildDirectory.file("libs/${jarBaseName}-${appVersion}.jar").get().asFile
+    outjars layout.buildDirectory.file("libs/${jarBaseName}-${appVersion}-shrunk.jar").get().asFile
 
     def jmodsDir = new File(System.getProperty('java.home'), 'jmods')
     libraryjars new File(jmodsDir, 'java.base.jmod'),    jarfilter: '!**/*.jar', filter: '!module-info.class'
     libraryjars new File(jmodsDir, 'java.desktop.jmod'), jarfilter: '!**/*.jar', filter: '!module-info.class'
     libraryjars new File(jmodsDir, 'java.logging.jmod'), jarfilter: '!**/*.jar', filter: '!module-info.class'
+    libraryjars new File(jmodsDir, 'java.naming.jmod'),  jarfilter: '!**/*.jar', filter: '!module-info.class'
+    libraryjars new File(jmodsDir, 'java.sql.jmod'),     jarfilter: '!**/*.jar', filter: '!module-info.class'
     libraryjars new File(jmodsDir, 'java.xml.jmod'),     jarfilter: '!**/*.jar', filter: '!module-info.class'
-    libraryjars configurations.runtimeClasspath
+    //libraryjars configurations.runtimeClasspath
 }
