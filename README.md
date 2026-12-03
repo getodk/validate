@@ -1,8 +1,6 @@
 # ODK Validate
 ![Platform](https://img.shields.io/badge/platform-Java-blue.svg)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Build status](https://circleci.com/gh/opendatakit/validate.svg?style=shield&circle-token=:circle-token)](https://circleci.com/gh/opendatakit/briefcase)
-[![Slack status](http://slack.opendatakit.org/badge.svg)](http://slack.opendatakit.org)
 
 ODK Validate is a desktop Java application for confirming that a form is compliant with the [ODK XForms spec](http://opendatakit.github.io/xforms-spec).
    

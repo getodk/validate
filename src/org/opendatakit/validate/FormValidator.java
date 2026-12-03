@@ -478,8 +478,8 @@ public class FormValidator implements ActionListener {
                         return "pulldata";
                     }
 
-                    public List<Class[]> getPrototypes() {
-                        return new ArrayList<Class[]>();
+                    public List<Class<?>[]> getPrototypes() {
+                        return new ArrayList<>();
                     }
 
                     public boolean rawArgs() {
@@ -492,7 +492,7 @@ public class FormValidator implements ActionListener {
 
                     public Object eval(Object[] args, EvaluationContext ec) {
                         // no actual implementation here -- just a stub to facilitate validation
-                        return args[0];
+                        return "";
                     }});
 
                 fd.getEvaluationContext().addFunctionHandler(new IFunctionHandler() {
@@ -501,7 +501,7 @@ public class FormValidator implements ActionListener {
                         return "intersects";
                     }
 
-                    public List<Class[]> getPrototypes() {
+                    public List<Class<?>[]> getPrototypes() {
                         return new ArrayList<>();
                     }
 

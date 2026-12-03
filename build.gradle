@@ -2,131 +2,188 @@ plugins {
     id 'application'
     id 'checkstyle'
     id 'idea'
-    id 'de.fuerstenau.buildconfig' version '1.1.8'
+    id 'com.github.gmazzo.buildconfig' version '6.1.2'
 }
 
 repositories {
     mavenCentral()
-    maven { url = 'https://oss.sonatype.org/content/groups/public' }
+}
+
+def appName = 'ODK Validate'
+def appPackage = 'org.opendatakit.validate'
+def appVersion = 'unknown'
+
+try {
+    appVersion = providers.exec {
+        commandLine 'git', 'describe', '--tags', '--dirty', '--always'
+    }.standardOutput.asText.get().trim()
+} catch (Exception ignored) {
+    // Git may not be available.
+}
+
+version = appVersion
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+application {
+    mainClass = "${appPackage}.FormValidator"
 }
 
 sourceSets {
     main {
         java {
-            srcDirs = ['src']
-            exclude 'test'
+            srcDir 'src'
+            exclude 'test/**'
         }
-
         resources {
             srcDirs = ['resources']
         }
     }
-}
 
-targetCompatibility = '1.8'
-sourceCompatibility = '1.8'
+    test {
+        java {
+            srcDirs = ['src/test']
+        }
+    }
+}
 
 dependencies {
-    compile group: 'net.sf.kxml', name: 'kxml2', version: '2.3.0'
-    compile (group: 'org.getodk', name: 'javarosa', version: '5.1.0')
-    compile group: 'org.slf4j', name: 'slf4j-nop', version: '1.7.25'
-    testCompile 'junit:junit:4.13.2'
-    testCompile 'org.hamcrest:hamcrest-all:1.3'
+    implementation 'net.sf.kxml:kxml2:2.3.0'
+    implementation 'org.getodk:javarosa:7.0.1'
+    implementation 'org.slf4j:slf4j-nop:1.7.25'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.hamcrest:hamcrest-all:1.3'
 }
 
-// Required to use fileExtensions property in checkstyle file
-checkstyle {
-    toolVersion = '7.6.1'
-}
-
-ant.condition(property: 'os', value: 'windows') {
-    os(family: 'windows')
-}
-ant.condition(property: 'os', value: 'unix' ) {
-    os(family: 'unix')
-}
-
-// Use the result of git describe --tags --dirty as the version name
-// From http://stackoverflow.com/questions/17097263#24121734
-def getVersionName = { ->
-    try {
-        def stdout = new ByteArrayOutputStream()
-        exec {
-            switch(ant.properties.os) {
-                case 'windows':
-                    commandLine 'cmd', '/c', 'git', 'describe', '--tags', '--dirty', '--always'
-                    break
-                case 'unix':
-                    commandLine 'git', 'describe', '--tags', '--dirty', '--always'
-                    break
-            }
-            standardOutput = stdout
-        }
-        return stdout.toString().trim()
-    }
-    catch (ignored) {
-        return null;
-    }
-}
+def generatedDir = layout.buildDirectory.dir('generated/buildconfig')
 
 buildConfig {
-    appName = 'ODK Validate'
-    version = getVersionName()
-    clsName = 'BuildConfig'
-    packageName = 'org.opendatakit.validate.buildconfig'
+    className('BuildConfig')
+    packageName('org.opendatakit.validate.buildconfig')
+
+    buildConfigField('String', 'NAME', "\"${appName}\"")
+    buildConfigField('String', 'VERSION', "\"${appVersion}\"")
 }
 
-mainClassName = 'org.opendatakit.validate.FormValidator'
+// Include only the Bouncy Castle classes required by JavaRosa.
+// Validate does not need the full cryptography library.
+def bouncyCastleClasses = '''
+    ASN1Encodable ASN1Object X9ECParameters X9ObjectIdentifiers
+    CipherParameters DefaultServiceProperties CryptoServiceProperties
+    CryptoServicePurpose CryptoServicesConstraints CryptoServicesPermission
+    CryptoServicesRegistrar CryptoServicesRegistrar$1
+    CryptoServicesRegistrar$Property
+    CryptoServicesRegistrar$ThreadLocalSecureRandomProvider
+    Digest EncodableDigest EncodableService LongDigest SHA512Digest ExtendedDigest
+    Utils Utils$DefaultPropertiesWithPRF
+    AsymmetricKeyParameter DHParameters DHValidationParameters
+    DSAParameters DSAValidationParameters Ed25519PublicKeyParameters
+    ParametersWithRandom SecureRandomProvider Signer Ed25519Signer Ed25519Signer$Buffer
+    X25519Field Codec Ed25519 Ed25519$F Ed25519$PointAccum
+    Ed25519$PointAffine Ed25519$PointExtended Ed25519$PointPrecomp
+    Ed25519$PointPrecompZ Ed25519$PointTemp Ed25519$PublicPoint
+    Scalar25519 ScalarUtil Wnaf Mod Nat Nat256 Arrays Encodable
+    DecoderException Encoder EncoderException Hex HexEncoder
+    Integers Memoable Pack Properties Properties$*
+'''.tokenize()
 
-jar {
-    baseName = buildConfig.appName
-    version = buildConfig.version
-    archiveName = (baseName + ' ' + version + '.jar').replaceAll(" ","-")
+tasks.named('jar') {
+    archiveBaseName = 'ODK-Validate'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    manifest {
+        attributes 'Main-Class': application.mainClass.get()
+    }
 
     from {
-        configurations.compile.collect {
-            if (it.isDirectory()) {
-                return it
-            } else {
-                if (it.path.contains("bouncycastle")) {
-                    return zipTree(it).matching {
-                        include '/**/*/ASN1Encodable.class', '/**/*/ASN1Object.class', '/**/*/X9ECParameters.class',
-                            '/**/*/X9ObjectIdentifiers.class', '/**/*/CipherParameters.class', '/**/*/DefaultServiceProperties.class',
-                            '/**/*/CryptoServiceProperties.class', '/**/*/CryptoServicePurpose.class', '/**/*/CryptoServicesConstraints.class',
-                            '/**/*/CryptoServicesPermission.class', '/**/*/CryptoServicesRegistrar.class', '/**/*/CryptoServicesRegistrar$1.class',
-                            '/**/*/CryptoServicesRegistrar$Property.class', '/**/*/CryptoServicesRegistrar$ThreadLocalSecureRandomProvider.class',
-                            '/**/*/Digest.class', '/**/*/EncodableDigest.class', '/**/*/LongDigest.class', '/**/*/SHA512Digest.class',
-                            '/**/*/Utils.class', '/**/*/Utils$DefaultPropertiesWithPRF.class', '/**/*/ExtendedDigest.class',
-                            '/**/*/AsymmetricKeyParameter.class', '/**/*/DHParameters.class', '/**/*/DHValidationParameters.class',
-                            '/**/*/DSAParameters.class', '/**/*/DSAValidationParameters.class', '/**/*/Ed25519PublicKeyParameters.class',
-                            '/**/*/SecureRandomProvider.class', '/**/*/Signer.class', '/**/*/Ed25519Signer.class', '/**/*/Ed25519Signer$Buffer.class',
-                            '/**/*/Utils.class', '/**/*/X25519Field.class', '/**/*/Codec.class', '/**/*/Ed25519.class', '/**/*/Ed25519$F.class',
-                            '/**/*/Ed25519$PointAccum.class', '/**/*/Ed25519$PointAffine.class', '/**/*/Ed25519$PointExtended.class',
-                            '/**/*/Ed25519$PointPrecomp.class', '/**/*/Ed25519$PointPrecompZ.class', '/**/*/Ed25519$PointTemp.class',
-                            '/**/*/Ed25519$PublicPoint.class', '/**/*/Scalar25519.class', '/**/*/ScalarUtil.class', '/**/*/Wnaf.class',
-                            '/**/*/Mod.class', '/**/*/Nat.class', '/**/*/Nat256.class', '/**/*/Arrays.class', '/**/*/Encodable.class',
-                            '/**/*/DecoderException.class', '/**/*/Encoder.class', '/**/*/EncoderException.class',
-                            '/**/*/Hex.class', '/**/*/HexEncoder.class', '/**/*/Integers.class',
-                            '/**/*/Memoable.class', '/**/*/Pack.class'
+        configurations.runtimeClasspath.collect { file ->
+            if (file.isDirectory()) {
+                return file
+            }
+
+            def contents = zipTree(file)
+
+            if (file.name.startsWith('bcprov-')) {
+                return contents.matching {
+                    include bouncyCastleClasses.collect {
+                        "**/${it}.class"
                     }
-                } else {
-                    return zipTree(it)
                 }
             }
+
+            return contents
         }
     }
 
-    manifest {
-        attributes 'Main-Class': mainClassName
-    }
-
-    // Some of the dependencies are signed jars. When combined into a big jar, the corresponding signature files
-    // don't match with big jar, so the runtime refuses to run the jar. The fix is to exclude the signature files.
-    exclude 'META-INF/*.RSA', 'META-INF/*.SF','META-INF/*.DSA'
+    // Dependency signatures become invalid when their JARs are combined
+    // into a fat JAR, so exclude the original signature files.
+    exclude 'META-INF/*.RSA',
+        'META-INF/*.SF',
+        'META-INF/*.DSA'
 }
 
-// Useful for testing
-task explodedJar(type: Copy) {
-    into "$buildDir/libs/$jar.baseName $jar.version"
-    with jar
+// Useful for testing and inspecting the contents of the fat JAR.
+tasks.register('explodedJar', Sync) {
+    dependsOn tasks.named('jar')
+
+    from {
+        zipTree(tasks.named('jar').get().archiveFile.get().asFile)
+    }
+
+    into layout.buildDirectory.dir("libs/ODK-Validate ${appVersion}")
+}
+
+tasks.register('checkJarSize') {
+    group = 'verification'
+    description = 'Ensures the executable JAR stays below the size limit.'
+
+    def jarFile = tasks.named('jar').flatMap { it.archiveFile }
+    def maxSize = 6.5 * 1024 * 1024
+
+    dependsOn tasks.named('jar')
+    inputs.file(jarFile)
+
+    doLast {
+        def size = jarFile.get().asFile.length()
+
+        if (size > maxSize) {
+            throw new GradleException(
+                "JAR size (${size} bytes) exceeds limit (${maxSize} bytes)"
+            )
+        }
+
+        logger.lifecycle("JAR size: ${size} bytes (limit: ${maxSize} bytes)")
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('checkJarSize')
+}
+
+tasks.named('checkstyleMain') {
+    exclude '**/buildconfig/BuildConfig.java'
+}
+
+tasks.named('test') {
+    dependsOn tasks.named('jar')
+
+    classpath = files(
+        sourceSets.test.output,
+        tasks.named('jar'),
+        configurations.testRuntimeClasspath.filter {
+            it.name.startsWith('junit-') ||
+                it.name.startsWith('hamcrest-')
+        }
+    )
+
+    doFirst {
+        classpath.files.each {
+            println "Test classpath: ${it}"
+        }
+    }
 }
