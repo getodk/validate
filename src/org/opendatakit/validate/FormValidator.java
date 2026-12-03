@@ -128,7 +128,9 @@ public class FormValidator implements ActionListener {
             if (args.length == 0) {
                 new FormValidator().show();
             } else if (args.length == 1 && args[0].equals("-")) {
-                new FormValidator().validate(System.in);
+                FormValidator validator = new FormValidator();
+                validator.validate(System.in);
+                System.exit(validator.inError ? 1 : 0);
             } else {
                 List<String> paths = new ArrayList<>();
                 boolean failFast = false;
