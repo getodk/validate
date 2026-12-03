@@ -94,17 +94,17 @@ def bouncyCastleClasses = '''
     CryptoServicesRegistrar CryptoServicesRegistrar$1
     CryptoServicesRegistrar$Property
     CryptoServicesRegistrar$ThreadLocalSecureRandomProvider
-    Digest EncodableDigest LongDigest SHA512Digest ExtendedDigest
+    Digest EncodableDigest EncodableService LongDigest SHA512Digest ExtendedDigest
     Utils Utils$DefaultPropertiesWithPRF
     AsymmetricKeyParameter DHParameters DHValidationParameters
     DSAParameters DSAValidationParameters Ed25519PublicKeyParameters
-    SecureRandomProvider Signer Ed25519Signer Ed25519Signer$Buffer
+    ParametersWithRandom SecureRandomProvider Signer Ed25519Signer Ed25519Signer$Buffer
     X25519Field Codec Ed25519 Ed25519$F Ed25519$PointAccum
     Ed25519$PointAffine Ed25519$PointExtended Ed25519$PointPrecomp
     Ed25519$PointPrecompZ Ed25519$PointTemp Ed25519$PublicPoint
     Scalar25519 ScalarUtil Wnaf Mod Nat Nat256 Arrays Encodable
     DecoderException Encoder EncoderException Hex HexEncoder
-    Integers Memoable Pack
+    Integers Memoable Pack Properties Properties$*
 '''.tokenize()
 
 tasks.named('jar') {
@@ -178,4 +178,23 @@ tasks.register('checkJarSize') {
 
 tasks.named('check') {
     dependsOn tasks.named('checkJarSize')
+}
+
+tasks.named('test') {
+    dependsOn tasks.named('jar')
+
+    classpath = files(
+        sourceSets.test.output,
+        tasks.named('jar'),
+        configurations.testRuntimeClasspath.filter {
+            it.name.startsWith('junit-') ||
+                it.name.startsWith('hamcrest-')
+        }
+    )
+
+    doFirst {
+        classpath.files.each {
+            println "Test classpath: ${it}"
+        }
+    }
 }
