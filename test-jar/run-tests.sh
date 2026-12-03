@@ -5,7 +5,9 @@ log() { echo >&2 "[$(basename "$0")] $*"; }
 
 t="$(mktemp --directory)"
 
-mkdir -p build
+echo "--- debug ---"
+ls ./build/libs
+echo "--- debug ---"
 
 jarPath=./build/libs/ODK-Validate-unknown.jar
 log "Testing JAR $jarPath ..."
