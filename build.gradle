@@ -152,3 +152,30 @@ tasks.register('explodedJar', Sync) {
 
     into layout.buildDirectory.dir("libs/ODK-Validate ${appVersion}")
 }
+
+tasks.register('checkJarSize') {
+    group = 'verification'
+    description = 'Ensures the executable JAR stays below the size limit.'
+
+    def jarFile = tasks.named('jar').flatMap { it.archiveFile }
+    def maxSize = 6.5 * 1024 * 1024
+
+    dependsOn tasks.named('jar')
+    inputs.file(jarFile)
+
+    doLast {
+        def size = jarFile.get().asFile.length()
+
+        if (size > maxSize) {
+            throw new GradleException(
+                "JAR size (${size} bytes) exceeds limit (${maxSize} bytes)"
+            )
+        }
+
+        logger.lifecycle("JAR size: ${size} bytes (limit: ${maxSize} bytes)")
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('checkJarSize')
+}
