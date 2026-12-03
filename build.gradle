@@ -1,3 +1,12 @@
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.guardsquare:proguard-gradle:7.6.1'
+    }
+}
+
 plugins {
     id 'application'
     id 'checkstyle'
@@ -12,6 +21,7 @@ repositories {
 def appName = 'ODK Validate'
 def appPackage = 'org.opendatakit.validate'
 def appVersion = 'unknown'
+def jarBaseName = 'ODK-Validate' // TODO rename this var
 
 try {
     appVersion = providers.exec {
@@ -70,30 +80,8 @@ buildConfig {
     buildConfigField('String', 'VERSION', "\"${appVersion}\"")
 }
 
-// Include only the Bouncy Castle classes required by JavaRosa.
-// Validate does not need the full cryptography library.
-def bouncyCastleClasses = '''
-    ASN1Encodable ASN1Object X9ECParameters X9ObjectIdentifiers
-    CipherParameters DefaultServiceProperties CryptoServiceProperties
-    CryptoServicePurpose CryptoServicesConstraints CryptoServicesPermission
-    CryptoServicesRegistrar CryptoServicesRegistrar$1
-    CryptoServicesRegistrar$Property
-    CryptoServicesRegistrar$ThreadLocalSecureRandomProvider
-    Digest EncodableDigest EncodableService LongDigest SHA512Digest ExtendedDigest
-    Utils Utils$DefaultPropertiesWithPRF
-    AsymmetricKeyParameter DHParameters DHValidationParameters
-    DSAParameters DSAValidationParameters Ed25519PublicKeyParameters
-    ParametersWithRandom SecureRandomProvider Signer Ed25519Signer Ed25519Signer$Buffer
-    X25519Field Codec Ed25519 Ed25519$F Ed25519$PointAccum
-    Ed25519$PointAffine Ed25519$PointExtended Ed25519$PointPrecomp
-    Ed25519$PointPrecompZ Ed25519$PointTemp Ed25519$PublicPoint
-    Scalar25519 ScalarUtil Wnaf Mod Nat Nat256 Arrays Encodable
-    DecoderException Encoder EncoderException Hex HexEncoder
-    Integers Memoable Pack Properties Properties$*
-'''.tokenize()
-
 tasks.named('jar') {
-    archiveBaseName = 'ODK-Validate'
+    archiveBaseName = jarBaseName
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
     manifest {
@@ -107,14 +95,6 @@ tasks.named('jar') {
             }
 
             def contents = zipTree(file)
-
-            if (file.name.startsWith('bcprov-')) {
-                return contents.matching {
-                    include bouncyCastleClasses.collect {
-                        "**/${it}.class"
-                    }
-                }
-            }
 
             return contents
         }
@@ -186,4 +166,25 @@ tasks.named('test') {
             println "Test classpath: ${it}"
         }
     }
+}
+
+tasks.register('proguard', proguard.gradle.ProGuardTask) {
+    dependsOn 'jar'
+
+    doFirst {
+        layout.buildDirectory.dir('reports/proguard').get().asFile.mkdirs()
+    }
+
+    configuration 'proguard.conf'
+
+    injars  layout.buildDirectory.file("libs/${jarBaseName}-${appVersion}.jar").get().asFile
+    outjars layout.buildDirectory.file("libs/${jarBaseName}-${appVersion}-shrunk.jar").get().asFile
+
+    def jmodsDir = new File(System.getProperty('java.home'), 'jmods')
+    libraryjars new File(jmodsDir, 'java.base.jmod'),    jarfilter: '!**/*.jar', filter: '!module-info.class'
+    libraryjars new File(jmodsDir, 'java.desktop.jmod'), jarfilter: '!**/*.jar', filter: '!module-info.class'
+    libraryjars new File(jmodsDir, 'java.logging.jmod'), jarfilter: '!**/*.jar', filter: '!module-info.class'
+    libraryjars new File(jmodsDir, 'java.naming.jmod'),  jarfilter: '!**/*.jar', filter: '!module-info.class'
+    libraryjars new File(jmodsDir, 'java.sql.jmod'),     jarfilter: '!**/*.jar', filter: '!module-info.class'
+    libraryjars new File(jmodsDir, 'java.xml.jmod'),     jarfilter: '!**/*.jar', filter: '!module-info.class'
 }

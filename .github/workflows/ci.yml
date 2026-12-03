@@ -27,6 +27,12 @@ jobs:
       - name: Build (check + jar)
         run: ./gradlew check jar
 
+      - name: Minify JAR
+        run: ./gradlew proguard
+
+      - name: Test JAR
+        run: ./test-jar/run-tests.sh
+
       - name: Upload test results artifact
         if: always()
         uses: actions/upload-artifact@v7
