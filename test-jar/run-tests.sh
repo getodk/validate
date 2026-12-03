@@ -8,6 +8,9 @@ t="$(mktemp --directory)"
 jarPath="$(ls -ht build/libs/*.jar | head -n1)"
 log "Testing JAR $jarPath ..."
 
+log "Testing zip integrity..."
+unzip -t "$jarPath"
+
 assert_result() {
   local testType=$1
   local scenario=$2

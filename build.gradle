@@ -1,3 +1,14 @@
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.guardsquare:proguard-gradle:7.6.1'
+    }
+}
+
+import proguard.gradle.ProGuardTask
+
 plugins {
     id 'application'
     id 'checkstyle'
@@ -12,6 +23,7 @@ repositories {
 def appName = 'ODK Validate'
 def appPackage = 'org.opendatakit.validate'
 def appVersion = 'unknown'
+def jarBaseName = 'ODK-Validate' // TODO rename this var
 
 try {
     appVersion = providers.exec {
@@ -92,39 +104,21 @@ def bouncyCastleClasses = '''
     Integers Memoable Pack Properties Properties$*
 '''.tokenize()
 
-tasks.named('jar') {
-    archiveBaseName = 'ODK-Validate'
+tasks.register('newjar', Jar) {
+		dependsOn 'proguard'
+
+		def proguardArchive = layout.buildDirectory.file("libs/${jarBaseName}-${appVersion}-shrunk.zip")
+
+    archiveBaseName = jarBaseName
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+		archiveClassifier.set('runnable')
 
     manifest {
         attributes 'Main-Class': application.mainClass.get()
     }
 
-    from {
-        configurations.runtimeClasspath.collect { file ->
-            if (file.isDirectory()) {
-                return file
-            }
-
-            def contents = zipTree(file)
-
-            if (file.name.startsWith('bcprov-')) {
-                return contents.matching {
-                    include bouncyCastleClasses.collect {
-                        "**/${it}.class"
-                    }
-                }
-            }
-
-            return contents
-        }
-    }
-
-    // Dependency signatures become invalid when their JARs are combined
-    // into a fat JAR, so exclude the original signature files.
-    exclude 'META-INF/*.RSA',
-        'META-INF/*.SF',
-        'META-INF/*.DSA'
+		from(zipTree(proguardArchive))
 }
 
 // Useful for testing and inspecting the contents of the fat JAR.
@@ -186,4 +180,22 @@ tasks.named('test') {
             println "Test classpath: ${it}"
         }
     }
+}
+
+import proguard.gradle.ProGuardTask
+
+tasks.register('proguard', ProGuardTask) {
+    dependsOn 'classes'
+
+    configuration 'proguard.conf'
+
+    injars sourceSets.main.output
+    outjars layout.buildDirectory.file("libs/${jarBaseName}-${appVersion}-shrunk.zip").get().asFile
+
+    def jmodsDir = new File(System.getProperty('java.home'), 'jmods')
+    libraryjars new File(jmodsDir, 'java.base.jmod'),    jarfilter: '!**/*.jar', filter: '!module-info.class'
+    libraryjars new File(jmodsDir, 'java.desktop.jmod'), jarfilter: '!**/*.jar', filter: '!module-info.class'
+    libraryjars new File(jmodsDir, 'java.logging.jmod'), jarfilter: '!**/*.jar', filter: '!module-info.class'
+    libraryjars new File(jmodsDir, 'java.xml.jmod'),     jarfilter: '!**/*.jar', filter: '!module-info.class'
+    libraryjars configurations.runtimeClasspath
 }
