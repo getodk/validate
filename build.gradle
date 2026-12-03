@@ -2,6 +2,7 @@ plugins {
     id 'application'
     id 'checkstyle'
     id 'idea'
+    id 'com.github.gmazzo.buildconfig' version '6.1.2'
 }
 
 repositories {
@@ -35,7 +36,7 @@ application {
 sourceSets {
     main {
         java {
-            srcDirs = ['src']
+            srcDir 'src'
             exclude 'test/**'
         }
         resources {
@@ -61,29 +62,13 @@ dependencies {
 
 def generatedDir = layout.buildDirectory.dir('generated/buildconfig')
 
-def generateBuildConfig = tasks.register('generateBuildConfig') {
-    inputs.property('appName', appName)
-    inputs.property('appVersion', appVersion)
-    outputs.dir(generatedDir)
+buildConfig {
+    className('BuildConfig')
+    packageName('org.opendatakit.validate.buildconfig')
 
-    doLast {
-        def file = generatedDir.get()
-            .file('org/opendatakit/validate/buildconfig/BuildConfig.java')
-            .asFile
-
-        file.parentFile.mkdirs()
-        file.text = """
-package org.opendatakit.validate.buildconfig;
-
-public final class BuildConfig {
-    public static final String NAME = "${appName}";
-    public static final String VERSION = "${appVersion}";
+    buildConfigField('String', 'NAME', "\"${appName}\"")
+    buildConfigField('String', 'VERSION', "\"${appVersion}\"")
 }
-"""
-    }
-}
-
-sourceSets.main.java.srcDir(generateBuildConfig)
 
 // Include only the Bouncy Castle classes required by JavaRosa.
 // Validate does not need the full cryptography library.
