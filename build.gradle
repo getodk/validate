@@ -52,7 +52,7 @@ sourceSets {
 
 dependencies {
     implementation 'net.sf.kxml:kxml2:2.3.0'
-    implementation 'org.getodk:javarosa:7.0.0'
+    implementation 'org.getodk:javarosa:7.0.1'
     implementation 'org.slf4j:slf4j-nop:1.7.25'
 
     testImplementation 'junit:junit:4.13.2'
