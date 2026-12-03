@@ -25,7 +25,10 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build (check + jar)
-        run: ./gradlew check jar shrinkJar
+        run: ./gradlew check jar
+
+      - name: Minify JAR
+        run: ./gradlew proguard
 
       - name: Test JAR
         run: ./test-jar/run-tests.sh
