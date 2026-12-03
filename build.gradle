@@ -187,5 +187,4 @@ tasks.register('proguard', proguard.gradle.ProGuardTask) {
     libraryjars new File(jmodsDir, 'java.naming.jmod'),  jarfilter: '!**/*.jar', filter: '!module-info.class'
     libraryjars new File(jmodsDir, 'java.sql.jmod'),     jarfilter: '!**/*.jar', filter: '!module-info.class'
     libraryjars new File(jmodsDir, 'java.xml.jmod'),     jarfilter: '!**/*.jar', filter: '!module-info.class'
-    //libraryjars configurations.runtimeClasspath
 }
