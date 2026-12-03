@@ -175,6 +175,10 @@ import proguard.gradle.ProGuardTask
 tasks.register('proguard', ProGuardTask) {
     dependsOn 'jar'
 
+    doFirst {
+        layout.buildDirectory.dir('reports/proguard').get().asFile.mkdirs()
+    }
+
     configuration 'proguard.conf'
 
     injars  layout.buildDirectory.file("libs/${jarBaseName}-${appVersion}.jar").get().asFile
